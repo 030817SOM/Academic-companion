@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssignmentsRouteImport } from './routes/assignments'
-import { Route as BadgetRouteImport } from './routes/badget'
+import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as CareerDocsRouteImport } from './routes/career-docs'
 import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as GoalsRouteImport } from './routes/goals'
@@ -30,9 +30,9 @@ const AssignmentsRoute = AssignmentsRouteImport.update({
   path: '/assignments',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BadgetRoute = BadgetRouteImport.update({
-  id: '/badget',
-  path: '/badget',
+const BudgetRoute = BudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareerDocsRoute = CareerDocsRouteImport.update({
@@ -74,7 +74,7 @@ const WellbeingRoute = WellbeingRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assignments': typeof AssignmentsRoute
-  '/badget': typeof BadgetRoute
+  '/budget': typeof BudgetRoute
   '/career-docs': typeof CareerDocsRoute
   '/courses': typeof CoursesRoute
   '/goals': typeof GoalsRoute
@@ -86,7 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assignments': typeof AssignmentsRoute
-  '/badget': typeof BadgetRoute
+  '/budget': typeof BudgetRoute
   '/career-docs': typeof CareerDocsRoute
   '/courses': typeof CoursesRoute
   '/goals': typeof GoalsRoute
@@ -99,7 +99,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/assignments': typeof AssignmentsRoute
-  '/badget': typeof BadgetRoute
+  '/budget': typeof BudgetRoute
   '/career-docs': typeof CareerDocsRoute
   '/courses': typeof CoursesRoute
   '/goals': typeof GoalsRoute
@@ -113,7 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/assignments'
-    | '/badget'
+    | '/budget'
     | '/career-docs'
     | '/courses'
     | '/goals'
@@ -125,7 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/assignments'
-    | '/badget'
+    | '/budget'
     | '/career-docs'
     | '/courses'
     | '/goals'
@@ -137,7 +137,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/assignments'
-    | '/badget'
+    | '/budget'
     | '/career-docs'
     | '/courses'
     | '/goals'
@@ -150,7 +150,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssignmentsRoute: typeof AssignmentsRoute
-  BadgetRoute: typeof BadgetRoute
+  BudgetRoute: typeof BudgetRoute
   CareerDocsRoute: typeof CareerDocsRoute
   CoursesRoute: typeof CoursesRoute
   GoalsRoute: typeof GoalsRoute
@@ -176,11 +176,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssignmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/badget': {
-      id: '/badget'
-      path: '/badget'
-      fullPath: '/badget'
-      preLoaderRoute: typeof BadgetRouteImport
+    '/budget': {
+      id: '/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof BudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/career-docs': {
@@ -238,7 +238,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssignmentsRoute: AssignmentsRoute,
-  BadgetRoute: BadgetRoute,
+  BudgetRoute: BudgetRoute,
   CareerDocsRoute: CareerDocsRoute,
   CoursesRoute: CoursesRoute,
   GoalsRoute: GoalsRoute,
