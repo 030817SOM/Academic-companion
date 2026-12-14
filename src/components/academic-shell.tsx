@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
   Bot,
@@ -9,12 +10,14 @@ import {
   GraduationCap,
   HeartHandshake,
   LayoutDashboard,
+  LogOut,
   Search,
   Wallet,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { clearAccessToken } from "@/lib/auth-session";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -81,6 +84,14 @@ function NavigationLinks({
 export function AcademicShell({ children }: { children: ReactNode }) {
   const [filter, setFilter] = useState("");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const signOut = () => {
+    clearAccessToken();
+    queryClient.clear();            
+    void navigate({ to: "/login" });
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
@@ -89,7 +100,7 @@ export function AcademicShell({ children }: { children: ReactNode }) {
           <span className="flex size-10 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
             <GraduationCap aria-hidden="true" className="size-5" />
           </span>
-          <span className="font-display text-lg leading-tight text-sidebar-foreground">Academic<br />Companion</span>
+          <span className="font-display text-lg leading-tight text-sidebar-foreground">Compass</span>
         </Link>
 
         <div className="px-4 pb-5">
@@ -112,7 +123,7 @@ export function AcademicShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-sidebar-border px-5 py-4 text-xs text-sidebar-foreground/55">
-          Academic Companion
+          Compass
         </div>
       </aside>
 
@@ -122,7 +133,7 @@ export function AcademicShell({ children }: { children: ReactNode }) {
             <span className="flex size-9 items-center justify-center rounded-md bg-sidebar text-sidebar-foreground">
               <GraduationCap aria-hidden="true" className="size-5" />
             </span>
-            <span className="font-display text-base">Academic Companion</span>
+            <span className="font-display text-base">Compass</span>
           </Link>
           <p className="hidden text-sm font-medium text-muted-foreground lg:block">A focused space for your studies</p>
           <div className="hidden items-center gap-2 lg:flex">
@@ -131,6 +142,10 @@ export function AcademicShell({ children }: { children: ReactNode }) {
           </div>
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Search sections" title="Search sections" onClick={() => document.getElementById("mobile-section-search")?.focus()}>
             <Search aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={signOut}>
+            <LogOut aria-hidden="true" />
+            Sign out
           </Button>
         </header>
 

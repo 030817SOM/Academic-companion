@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowDownToLine,
@@ -16,13 +17,17 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-
+import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { academicApi, API_ENDPOINTS } from "@/lib/academic-api";
+import { academicApi, API_ENDPOINTS, conversationMessagesUrl } from "@/lib/academic-api";
+import { getAccessToken } from "@/lib/auth-session";
 
 type FormField = {
   name: string;
@@ -48,6 +53,16 @@ type PageConfig = {
   listable: boolean;
 };
 
+type TutorMessage = { id: string; role: "student" | "tutor"; text: string };
+type Conversation = { id: string; title: string; created_at?: string };
+type ConversationMessageResponse = {
+  id?: string | number;
+  role?: string;
+  content?: string;
+  text?: string;
+  message?: string;
+};
+
 const pages: Record<ManagedView, PageConfig> = {
   courses: {
     title: "Courses",
@@ -67,7 +82,7 @@ const pages: Record<ManagedView, PageConfig> = {
   materials: {
     title: "Learning materials",
     description: "Your notes, course guides and past papers, together in one library.",
-    endpoint: API_ENDPOINTS.documents,
+    endpoint: API_ENDPOINTS.materials,
     recordTitle: "Your materials",
     emptyTitle: "Your library is clear",
     emptyDescription: "Upload a course document to add it to your workspace.",
@@ -195,9 +210,36 @@ function displayTitle(item: unknown) {
   return "Saved item";
 }
 
+const DETAIL_KEYS = [
+  "status",
+  "due_datetime",
+  "due_date",
+  "start_at",
+  "target_date",
+  "category",
+  "amount",
+  "course_code",
+  "target_company",
+  "doc_type",
+];
+
+function formatDetail(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  }
+  return value;
+}
+
 function displayDetail(item: unknown) {
   if (!isRecord(item)) return undefined;
-  return firstString(item, ["status", "due_date", "target_date", "category", "amount", "course_code"]);
+  const parts: string[] = [];
+  for (const key of DETAIL_KEYS) {
+    const value = firstString(item, [key]);
+    if (value) parts.push(formatDetail(value));
+    if (parts.length === 2) break;
+  }
+  return parts.length ? parts.join(" · ") : undefined;
 }
 
 function responseText(value: unknown) {
@@ -232,7 +274,6 @@ function OverviewPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <PageHeading eyebrow="Academic Companion" title="Your study space" description="A clearer view of your courses, work and study time." />
-
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
         <div className="rounded-md border border-border bg-card p-6 sm:p-8">
           <div className="flex size-11 items-center justify-center rounded-md bg-accent text-accent-foreground">
@@ -246,7 +287,6 @@ function OverviewPage() {
             <Link to="/courses">Open courses <ArrowRight aria-hidden="true" /></Link>
           </Button>
         </div>
-
         <div className="flex flex-col justify-between rounded-md bg-sidebar p-6 text-sidebar-foreground sm:p-8">
           <div>
             <p className="text-xs font-semibold uppercase text-sidebar-primary">Your workspace</p>
@@ -257,7 +297,6 @@ function OverviewPage() {
           </div>
         </div>
       </section>
-
       <section aria-labelledby="quick-actions-title" className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase text-muted-foreground">Continue</p>
@@ -329,7 +368,6 @@ function FormFieldControl({ field }: { field: FormField }) {
     required: field.required,
     placeholder: field.label,
   };
-
   return (
     <div className="space-y-2">
       <label htmlFor={field.name} className="text-sm font-medium">{field.label}</label>
@@ -348,37 +386,44 @@ function extractErrorMessage(error: unknown) {
 }
 
 function ManagedWorkspace({ view, config }: { view: ManagedView; config: PageConfig }) {
-  const [items, setItems] = useState<unknown[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [supportReply, setSupportReply] = useState("");
   const uploadInput = useRef<HTMLInputElement>(null);
 
-  const loadItems = async () => {
+  const listQuery = useQuery({
+    queryKey: ["workspace", view],
+    queryFn: async () => recordsFromResponse(await academicApi.get<unknown>(config.endpoint)),
+    enabled: config.listable,
+    retry: false,
+  });
+  const items = listQuery.data ?? [];
+  const loaded = listQuery.isSuccess;
+  const busy = saving || listQuery.isFetching;
+  const error = actionError || (listQuery.error ? extractErrorMessage(listQuery.error) : "");
+
+  const loadItems = () => {
     if (!config.listable) return;
-    setBusy(true);
-    setError("");
+    setActionError("");
     setNotice("");
-    try {
-      const payload = await academicApi.get<unknown>(config.endpoint);
-      setItems(recordsFromResponse(payload));
-      setLoaded(true);
-    } catch (requestError) {
-      setError(extractErrorMessage(requestError));
-    } finally {
-      setBusy(false);
-    }
+    void listQuery.refetch();
   };
 
   const submitEntry = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form).entries());
-    setBusy(true);
-    setError("");
+    const values: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(form).entries());
+    for (const field of config.fields) {
+      const raw = values[field.name];
+      if (field.type === "datetime-local" && typeof raw === "string" && raw) {
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) values[field.name] = parsed.toISOString();
+      }
+    }
+    setSaving(true);
+    setActionError("");
     setNotice("");
     try {
       const result = await academicApi.post<unknown>(config.endpoint, values);
@@ -389,13 +434,13 @@ function ManagedWorkspace({ view, config }: { view: ManagedView; config: PageCon
       } else {
         setDialogOpen(false);
         form.reset();
-        if (config.listable) await loadItems();
+        if (config.listable) await listQuery.refetch();
         setNotice("Saved to your workspace.");
       }
     } catch (requestError) {
-      setError(extractErrorMessage(requestError));
+      setActionError(extractErrorMessage(requestError));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
@@ -405,23 +450,23 @@ function ManagedWorkspace({ view, config }: { view: ManagedView; config: PageCon
     if (!file) return;
     const data = new FormData();
     data.append("file", file);
-    setBusy(true);
-    setError("");
+    setSaving(true);
+    setActionError("");
     setNotice("");
     try {
       await academicApi.upload<unknown>(config.endpoint, data);
-      await loadItems();
+      await listQuery.refetch();
       setNotice("Your file was sent to the workspace.");
     } catch (requestError) {
-      setError(extractErrorMessage(requestError));
+      setActionError(extractErrorMessage(requestError));
     } finally {
-      setBusy(false);
+      setSaving(false);
       input.value = "";
     }
   };
 
   const openForm = () => {
-    setError("");
+    setActionError("");
     setNotice("");
     setDialogOpen(true);
   };
@@ -445,7 +490,7 @@ function ManagedWorkspace({ view, config }: { view: ManagedView; config: PageCon
                 ref={uploadInput}
                 type="file"
                 className="sr-only"
-                accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg"
+                accept=".pdf,.txt,.md"
                 aria-label="Choose a learning material"
                 onChange={uploadDocument}
               />
@@ -558,28 +603,114 @@ function ManagedWorkspace({ view, config }: { view: ManagedView; config: PageCon
   );
 }
 
-type TutorMessage = { id: string; role: "student" | "tutor"; text: string };
-
 function TutorWorkspace() {
   const [messages, setMessages] = useState<TutorMessage[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [conversationId, setConversationId] = useState<string | null>(null);
+
+  useEffect(() => {
+    academicApi.get<Conversation[]>(API_ENDPOINTS.conversations)
+      .then((list) => setConversations(Array.isArray(list) ? list : []))
+      .catch(() => {
+        setConversations([]);
+      });
+  }, []);
+
+  const loadConversation = async (id: string) => {
+    setConversationId(id);
+    setError("");
+    try {
+      const list = await academicApi.get<ConversationMessageResponse[]>(conversationMessagesUrl(id));
+      const items = Array.isArray(list) ? list : [];
+      const mapped: TutorMessage[] = items.map((m, i) => ({
+        id: `${m.id ?? i}`,
+        role: m.role === "user" || m.role === "student" ? "student" : "tutor",
+        text: m.content ?? m.text ?? m.message ?? "",
+      }));
+      setMessages(mapped);
+    } catch (e) {
+      setError(extractErrorMessage(e));
+    }
+  };
+
+  const startNewChat = () => {
+    setConversationId(null);
+    setMessages([]);
+  };
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = prompt.trim();
     if (!message || busy) return;
     const studentMessage: TutorMessage = { id: `${Date.now()}-student`, role: "student", text: message };
-    setMessages((current) => [...current, studentMessage]);
+    setMessages((cur) => [...cur, studentMessage]);
     setPrompt("");
     setBusy(true);
     setError("");
+    const tutorId = `${Date.now()}-tutor`;
+    setMessages((cur) => [...cur, { id: tutorId, role: "tutor", text: "" }]);
     try {
-      const response = await academicApi.post<unknown>(API_ENDPOINTS.tutor, { message });
-      const answer = responseText(response);
-      if (answer) {
-        setMessages((current) => [...current, { id: `${Date.now()}-tutor`, role: "tutor", text: answer }]);
+      const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+      const token = getAccessToken();
+      const res = await fetch(`${base}/api/v1/ai/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
+          "Accept": "text/event-stream",
+        },
+        body: JSON.stringify({ message, conversationId }),
+        signal: AbortSignal.timeout(120000),
+      });
+      if (!res.ok) throw new Error("Tutor failed");
+      if (!res.body) throw new Error("No response");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          const lines = part.split("\n");
+          const dataLine = lines.find((l) => l.startsWith("data:"));
+          if (!dataLine) continue;
+          const data = dataLine.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(data) as unknown;
+            if (parsed && typeof parsed === "object" && "conversation_id" in parsed) {
+              const meta = parsed as { conversation_id?: unknown };
+              if (typeof meta.conversation_id === "string" && !conversationId) {
+                setConversationId(meta.conversation_id);
+                academicApi.get<Conversation[]>(API_ENDPOINTS.conversations)
+                  .then((list) => setConversations(Array.isArray(list) ? list : []))
+                  .catch(() => {
+                    // Keep old history list if refresh fails
+                    void 0;
+                  });
+              }
+              continue;
+            }
+            if (typeof parsed === "string") {
+              const tokenText = parsed;
+              setMessages((cur) => {
+                const copy = [...cur];
+                const last = copy[copy.length - 1];
+                if (last && last.id === tutorId) last.text += tokenText;
+                return copy;
+              });
+            }
+          } catch {
+            // Ignore non-JSON SSE lines like heartbeats
+            void data;
+          }
+        }
       }
     } catch (requestError) {
       setError(extractErrorMessage(requestError));
@@ -589,45 +720,70 @@ function TutorWorkspace() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-14rem)] max-w-5xl flex-col px-4 py-8 sm:px-6 lg:min-h-[calc(100vh-7rem)] lg:px-8 lg:py-10">
-      <PageHeading eyebrow="Study support" title="AI tutor" description="A quiet place to work through a question." />
-      <div className="flex flex-1 flex-col py-6">
-        {messages.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-            <span className="flex size-14 items-center justify-center rounded-md bg-accent text-accent-foreground">
-              <BookOpen aria-hidden="true" className="size-6" />
-            </span>
-            <h2 className="mt-5 font-display text-2xl">What are you working through?</h2>
-            <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">Start with a question or a topic from your studies.</p>
-          </div>
-        ) : (
-          <div className="flex-1 space-y-5 py-4" aria-live="polite">
-            {messages.map((message) => (
-              <div key={message.id} className={message.role === "student" ? "ml-auto max-w-2xl rounded-md bg-sidebar px-4 py-3 text-sidebar-foreground" : "mr-auto max-w-2xl rounded-md border border-border bg-card px-4 py-3 text-foreground"}>
-                <p className="mb-2 text-xs font-semibold uppercase opacity-70">{message.role === "student" ? "You" : "Tutor"}</p>
-                <p className="whitespace-pre-wrap text-sm leading-7">{message.text}</p>
-              </div>
-            ))}
-            {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Working on your response…</p>}
-          </div>
-        )}
+    <div className="mx-auto flex min-h-[calc(100dvh-14rem)] max-w-6xl gap-4 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <aside className="hidden w-64 shrink-0 flex-col gap-2 md:flex">
+        <Button onClick={startNewChat} variant="outline">+ New chat</Button>
+        <p className="mt-2 text-xs font-semibold uppercase text-muted-foreground">History</p>
+        <div className="space-y-1 overflow-y-auto">
+          {conversations.length === 0 && <p className="text-sm text-muted-foreground">No chats yet</p>}
+          {conversations.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => loadConversation(c.id)}
+              className={`w-full truncate rounded-md border px-3 py-2 text-left text-sm ${c.id === conversationId ? "border-primary bg-accent" : "border-border bg-card"}`}
+            >
+              {c.title || "Untitled chat"}
+            </button>
+          ))}
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <PageHeading eyebrow="Study support" title="AI tutor" description="A quiet place to work through a question." />
+        <div className="flex flex-1 flex-col py-6">
+          {messages.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
+              <span className="flex size-14 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                <BookOpen aria-hidden="true" className="size-6" />
+              </span>
+              <h2 className="mt-5 font-display text-2xl">What are you working through?</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">Start with a question or a topic from your studies.</p>
+            </div>
+          ) : (
+            <div className="flex-1 space-y-5 py-4" aria-live="polite">
+              {messages.map((message) => (
+                <div key={message.id} className={message.role === "student" ? "ml-auto max-w-2xl rounded-md bg-sidebar px-4 py-3 text-sidebar-foreground" : "mr-auto max-w-2xl rounded-md border border-border bg-card px-4 py-3 text-foreground"}>
+                  <p className="mb-2 text-xs font-semibold uppercase opacity-70">{message.role === "student" ? "You" : "Tutor"}</p>
+                  {message.role === "tutor" ? (
+                    <div className="prose prose-sm max-w-none text-sm leading-7">
+                      <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                        {message.text}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap text-sm leading-7">{message.text}</p>
+                  )}
+                </div>
+              ))}
+              {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Working on your response…</p>}
+            </div>
+          )}
+        </div>
+        {error && <p role="alert" className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
+        <form onSubmit={sendMessage} className="flex items-end gap-2 rounded-md border border-border bg-card p-2 shadow-sm">
+          <label className="sr-only" htmlFor="tutor-prompt">Your question</label>
+          <Textarea
+            id="tutor-prompt"
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            placeholder="Write your question…"
+            rows={2}
+            className="min-h-12 resize-none border-0 shadow-none focus-visible:ring-0"
+          />
+          <Button type="submit" size="icon" className="mb-1 shrink-0" disabled={busy || !prompt.trim()} aria-label="Send question" title="Send question">
+            {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
+          </Button>
+        </form>
       </div>
-      {error && <p role="alert" className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
-      <form onSubmit={sendMessage} className="flex items-end gap-2 rounded-md border border-border bg-card p-2 shadow-sm">
-        <label className="sr-only" htmlFor="tutor-prompt">Your question</label>
-        <Textarea
-          id="tutor-prompt"
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Write your question…"
-          rows={2}
-          className="min-h-12 resize-none border-0 shadow-none focus-visible:ring-0"
-        />
-        <Button type="submit" size="icon" className="mb-1 shrink-0" disabled={busy || !prompt.trim()} aria-label="Send question" title="Send question">
-          {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
-        </Button>
-      </form>
-      <p className="mt-2 text-center text-xs text-muted-foreground">Responses are provided by your connected workspace.</p>
     </div>
   );
 }

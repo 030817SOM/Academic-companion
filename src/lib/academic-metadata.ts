@@ -1,5 +1,5 @@
 export function academicPageHead(title: string, description: string) {
-  const pageTitle = `${title} | Academic Companion`;
+  const pageTitle = `${title} | Compass`;
 
   return {
     meta: [

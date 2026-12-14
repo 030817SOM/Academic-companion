@@ -10,108 +10,134 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AssignmentsRouteImport } from './routes/assignments'
-import { Route as BudgetRouteImport } from './routes/budget'
-import { Route as CareerDocsRouteImport } from './routes/career-docs'
-import { Route as CoursesRouteImport } from './routes/courses'
-import { Route as GoalsRouteImport } from './routes/goals'
-import { Route as MaterialsRouteImport } from './routes/materials'
-import { Route as PlannerRouteImport } from './routes/planner'
-import { Route as TutorRouteImport } from './routes/tutor'
-import { Route as WellbeingRouteImport } from './routes/wellbeing'
+import { Route as WorkspaceRouteImport } from './routes/_workspace'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as WorkspaceAssignmentsRouteImport } from './routes/_workspace.assignments'
+import { Route as WorkspaceBudgetRouteImport } from './routes/_workspace.budget'
+import { Route as WorkspaceCareerDocsRouteImport } from './routes/_workspace.career-docs'
+import { Route as WorkspaceCoursesRouteImport } from './routes/_workspace.courses'
+import { Route as WorkspaceGoalsRouteImport } from './routes/_workspace.goals'
+import { Route as WorkspaceMaterialsRouteImport } from './routes/_workspace.materials'
+import { Route as WorkspacePlannerRouteImport } from './routes/_workspace.planner'
+import { Route as WorkspaceTutorRouteImport } from './routes/_workspace.tutor'
+import { Route as WorkspaceWellbeingRouteImport } from './routes/_workspace.wellbeing'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AssignmentsRoute = AssignmentsRouteImport.update({
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/_workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkspaceAssignmentsRoute = WorkspaceAssignmentsRouteImport.update({
   id: '/assignments',
   path: '/assignments',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const BudgetRoute = BudgetRouteImport.update({
+const WorkspaceBudgetRoute = WorkspaceBudgetRouteImport.update({
   id: '/budget',
   path: '/budget',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const CareerDocsRoute = CareerDocsRouteImport.update({
+const WorkspaceCareerDocsRoute = WorkspaceCareerDocsRouteImport.update({
   id: '/career-docs',
   path: '/career-docs',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const CoursesRoute = CoursesRouteImport.update({
+const WorkspaceCoursesRoute = WorkspaceCoursesRouteImport.update({
   id: '/courses',
   path: '/courses',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const GoalsRoute = GoalsRouteImport.update({
+const WorkspaceGoalsRoute = WorkspaceGoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const MaterialsRoute = MaterialsRouteImport.update({
+const WorkspaceMaterialsRoute = WorkspaceMaterialsRouteImport.update({
   id: '/materials',
   path: '/materials',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const PlannerRoute = PlannerRouteImport.update({
+const WorkspacePlannerRoute = WorkspacePlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const TutorRoute = TutorRouteImport.update({
+const WorkspaceTutorRoute = WorkspaceTutorRouteImport.update({
   id: '/tutor',
   path: '/tutor',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
-const WellbeingRoute = WellbeingRouteImport.update({
+const WorkspaceWellbeingRoute = WorkspaceWellbeingRouteImport.update({
   id: '/wellbeing',
   path: '/wellbeing',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/assignments': typeof AssignmentsRoute
-  '/budget': typeof BudgetRoute
-  '/career-docs': typeof CareerDocsRoute
-  '/courses': typeof CoursesRoute
-  '/goals': typeof GoalsRoute
-  '/materials': typeof MaterialsRoute
-  '/planner': typeof PlannerRoute
-  '/tutor': typeof TutorRoute
-  '/wellbeing': typeof WellbeingRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/assignments': typeof WorkspaceAssignmentsRoute
+  '/budget': typeof WorkspaceBudgetRoute
+  '/career-docs': typeof WorkspaceCareerDocsRoute
+  '/courses': typeof WorkspaceCoursesRoute
+  '/goals': typeof WorkspaceGoalsRoute
+  '/materials': typeof WorkspaceMaterialsRoute
+  '/planner': typeof WorkspacePlannerRoute
+  '/tutor': typeof WorkspaceTutorRoute
+  '/wellbeing': typeof WorkspaceWellbeingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/assignments': typeof AssignmentsRoute
-  '/budget': typeof BudgetRoute
-  '/career-docs': typeof CareerDocsRoute
-  '/courses': typeof CoursesRoute
-  '/goals': typeof GoalsRoute
-  '/materials': typeof MaterialsRoute
-  '/planner': typeof PlannerRoute
-  '/tutor': typeof TutorRoute
-  '/wellbeing': typeof WellbeingRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/assignments': typeof WorkspaceAssignmentsRoute
+  '/budget': typeof WorkspaceBudgetRoute
+  '/career-docs': typeof WorkspaceCareerDocsRoute
+  '/courses': typeof WorkspaceCoursesRoute
+  '/goals': typeof WorkspaceGoalsRoute
+  '/materials': typeof WorkspaceMaterialsRoute
+  '/planner': typeof WorkspacePlannerRoute
+  '/tutor': typeof WorkspaceTutorRoute
+  '/wellbeing': typeof WorkspaceWellbeingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/assignments': typeof AssignmentsRoute
-  '/budget': typeof BudgetRoute
-  '/career-docs': typeof CareerDocsRoute
-  '/courses': typeof CoursesRoute
-  '/goals': typeof GoalsRoute
-  '/materials': typeof MaterialsRoute
-  '/planner': typeof PlannerRoute
-  '/tutor': typeof TutorRoute
-  '/wellbeing': typeof WellbeingRoute
+  '/_workspace': typeof WorkspaceRouteWithChildren
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/_workspace/assignments': typeof WorkspaceAssignmentsRoute
+  '/_workspace/budget': typeof WorkspaceBudgetRoute
+  '/_workspace/career-docs': typeof WorkspaceCareerDocsRoute
+  '/_workspace/courses': typeof WorkspaceCoursesRoute
+  '/_workspace/goals': typeof WorkspaceGoalsRoute
+  '/_workspace/materials': typeof WorkspaceMaterialsRoute
+  '/_workspace/planner': typeof WorkspacePlannerRoute
+  '/_workspace/tutor': typeof WorkspaceTutorRoute
+  '/_workspace/wellbeing': typeof WorkspaceWellbeingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
+    | '/signup'
     | '/assignments'
     | '/budget'
     | '/career-docs'
@@ -124,6 +150,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
+    | '/signup'
     | '/assignments'
     | '/budget'
     | '/career-docs'
@@ -136,28 +164,25 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/assignments'
-    | '/budget'
-    | '/career-docs'
-    | '/courses'
-    | '/goals'
-    | '/materials'
-    | '/planner'
-    | '/tutor'
-    | '/wellbeing'
+    | '/_workspace'
+    | '/login'
+    | '/signup'
+    | '/_workspace/assignments'
+    | '/_workspace/budget'
+    | '/_workspace/career-docs'
+    | '/_workspace/courses'
+    | '/_workspace/goals'
+    | '/_workspace/materials'
+    | '/_workspace/planner'
+    | '/_workspace/tutor'
+    | '/_workspace/wellbeing'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AssignmentsRoute: typeof AssignmentsRoute
-  BudgetRoute: typeof BudgetRoute
-  CareerDocsRoute: typeof CareerDocsRoute
-  CoursesRoute: typeof CoursesRoute
-  GoalsRoute: typeof GoalsRoute
-  MaterialsRoute: typeof MaterialsRoute
-  PlannerRoute: typeof PlannerRoute
-  TutorRoute: typeof TutorRoute
-  WellbeingRoute: typeof WellbeingRoute
+  WorkspaceRoute: typeof WorkspaceRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -169,83 +194,126 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/assignments': {
-      id: '/assignments'
+    '/_workspace': {
+      id: '/_workspace'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_workspace/assignments': {
+      id: '/_workspace/assignments'
       path: '/assignments'
       fullPath: '/assignments'
-      preLoaderRoute: typeof AssignmentsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceAssignmentsRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/budget': {
-      id: '/budget'
+    '/_workspace/budget': {
+      id: '/_workspace/budget'
       path: '/budget'
       fullPath: '/budget'
-      preLoaderRoute: typeof BudgetRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceBudgetRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/career-docs': {
-      id: '/career-docs'
+    '/_workspace/career-docs': {
+      id: '/_workspace/career-docs'
       path: '/career-docs'
       fullPath: '/career-docs'
-      preLoaderRoute: typeof CareerDocsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceCareerDocsRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/courses': {
-      id: '/courses'
+    '/_workspace/courses': {
+      id: '/_workspace/courses'
       path: '/courses'
       fullPath: '/courses'
-      preLoaderRoute: typeof CoursesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceCoursesRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/goals': {
-      id: '/goals'
+    '/_workspace/goals': {
+      id: '/_workspace/goals'
       path: '/goals'
       fullPath: '/goals'
-      preLoaderRoute: typeof GoalsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceGoalsRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/materials': {
-      id: '/materials'
+    '/_workspace/materials': {
+      id: '/_workspace/materials'
       path: '/materials'
       fullPath: '/materials'
-      preLoaderRoute: typeof MaterialsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceMaterialsRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/planner': {
-      id: '/planner'
+    '/_workspace/planner': {
+      id: '/_workspace/planner'
       path: '/planner'
       fullPath: '/planner'
-      preLoaderRoute: typeof PlannerRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspacePlannerRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/tutor': {
-      id: '/tutor'
+    '/_workspace/tutor': {
+      id: '/_workspace/tutor'
       path: '/tutor'
       fullPath: '/tutor'
-      preLoaderRoute: typeof TutorRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceTutorRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
-    '/wellbeing': {
-      id: '/wellbeing'
+    '/_workspace/wellbeing': {
+      id: '/_workspace/wellbeing'
       path: '/wellbeing'
       fullPath: '/wellbeing'
-      preLoaderRoute: typeof WellbeingRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceWellbeingRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
   }
 }
 
+interface WorkspaceRouteChildren {
+  WorkspaceAssignmentsRoute: typeof WorkspaceAssignmentsRoute
+  WorkspaceBudgetRoute: typeof WorkspaceBudgetRoute
+  WorkspaceCareerDocsRoute: typeof WorkspaceCareerDocsRoute
+  WorkspaceCoursesRoute: typeof WorkspaceCoursesRoute
+  WorkspaceGoalsRoute: typeof WorkspaceGoalsRoute
+  WorkspaceMaterialsRoute: typeof WorkspaceMaterialsRoute
+  WorkspacePlannerRoute: typeof WorkspacePlannerRoute
+  WorkspaceTutorRoute: typeof WorkspaceTutorRoute
+  WorkspaceWellbeingRoute: typeof WorkspaceWellbeingRoute
+}
+
+const WorkspaceRouteChildren: WorkspaceRouteChildren = {
+  WorkspaceAssignmentsRoute: WorkspaceAssignmentsRoute,
+  WorkspaceBudgetRoute: WorkspaceBudgetRoute,
+  WorkspaceCareerDocsRoute: WorkspaceCareerDocsRoute,
+  WorkspaceCoursesRoute: WorkspaceCoursesRoute,
+  WorkspaceGoalsRoute: WorkspaceGoalsRoute,
+  WorkspaceMaterialsRoute: WorkspaceMaterialsRoute,
+  WorkspacePlannerRoute: WorkspacePlannerRoute,
+  WorkspaceTutorRoute: WorkspaceTutorRoute,
+  WorkspaceWellbeingRoute: WorkspaceWellbeingRoute,
+}
+
+const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
+  WorkspaceRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AssignmentsRoute: AssignmentsRoute,
-  BudgetRoute: BudgetRoute,
-  CareerDocsRoute: CareerDocsRoute,
-  CoursesRoute: CoursesRoute,
-  GoalsRoute: GoalsRoute,
-  MaterialsRoute: MaterialsRoute,
-  PlannerRoute: PlannerRoute,
-  TutorRoute: TutorRoute,
-  WellbeingRoute: WellbeingRoute,
+  WorkspaceRoute: WorkspaceRouteWithChildren,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

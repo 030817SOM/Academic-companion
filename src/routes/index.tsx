@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WorkspacePage } from "@/components/workspace-page";
+import { CompassLandingPage } from "@/components/compass-public-pages";
 import { academicPageHead } from "@/lib/academic-metadata";
 
 export const Route = createFileRoute("/")({
-  head: () => academicPageHead("Overview", "A focused academic workspace for courses, study sessions, materials and goals."),
-  component: () => <WorkspacePage view="overview" />,
+  head: () => academicPageHead("Home", "Find your direction through every semester with Compass."),
+  component: CompassLandingPage,
 });

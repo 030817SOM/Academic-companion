@@ -3,7 +3,9 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useNavigate,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -14,6 +16,7 @@ import { AcademicShell } from "@/components/academic-shell";
 import { academicPageHead } from "@/lib/academic-metadata";
 import appCss from "../index.css?url";
 import { reportError } from "@/lib/errorr-reporting";
+import { getAccessToken } from "@/lib/auth-session";
 
 function NotFoundComponent() {
   return (
@@ -113,12 +116,25 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isPublicPage = pathname === "/" || pathname === "/login" || pathname === "/signup";
+  const navigate = useNavigate();
+
+  // Workspace pages need a saved login; otherwise send the visitor to sign in.
+  useEffect(() => {
+    if (!isPublicPage && !getAccessToken()) void navigate({ to: "/login" });
+  }, [isPublicPage, navigate, pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AcademicShell>
+      {isPublicPage ? (
         <Outlet />
-      </AcademicShell>
+      ) : (
+        <AcademicShell>
+          <Outlet />
+        </AcademicShell>
+      )}
     </QueryClientProvider>
   );
 }
+
